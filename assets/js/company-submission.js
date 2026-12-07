@@ -1,5 +1,5 @@
-jQuery(document).ready(function($) {
-	$( '.company-manager-add-row' ).click(function() {
+jQuery(function($) {
+	$( '.company-manager-add-row' ).on('click', function() {
 		var $wrap     = $(this).closest('.field');
 		var max_index = 0;
 

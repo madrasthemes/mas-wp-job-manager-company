@@ -711,6 +711,7 @@ class MAS_WP_Job_Manager_Company_Form_Submit_Company extends WP_Job_Manager_Form
 		}
 
 		if ( empty( $_POST['_wpnonce_preview'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce_preview'] ) ), 'submit_form_preview_posted' ) ) {
+			$this->add_error( esc_html__( 'Your session has expired or the security check failed. Please try again.', 'mas-wp-job-manager-company' ) );
 			return;
 		}
 
