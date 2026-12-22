@@ -364,3 +364,57 @@ if ( ! function_exists( 'mas_wpjmc_pagination' ) ) {
         ?></nav><?php
     }
 }
+
+if ( ! function_exists( 'mas_wpjmc_catalog_ordering' ) ) {
+    /**
+     * Output the company sorting options on archive pages.
+     */
+    function mas_wpjmc_catalog_ordering() {
+        if ( ! mas_wpjmc_get_loop_prop( 'is_paginated' ) || 0 >= mas_wpjmc_get_loop_prop( 'total', 0 ) ) {
+            return;
+        }
+
+        $default_orderby      = is_search() ? 'relevance' : apply_filters( 'mas_companies_default_catalog_orderby', 'date' );
+        $show_default_orderby = 'menu_order' === $default_orderby;
+
+        $catalog_orderby_options = apply_filters(
+            'mas_companies_catalog_orderby',
+            array(
+                'menu_order' => esc_html__( 'Default sorting', 'mas-wp-job-manager-company' ),
+                'date'       => esc_html__( 'Sort by latest', 'mas-wp-job-manager-company' ),
+                'date-asc'   => esc_html__( 'Sort by oldest', 'mas-wp-job-manager-company' ),
+                'title-asc'  => esc_html__( 'Sort by name: A to Z', 'mas-wp-job-manager-company' ),
+                'title-desc' => esc_html__( 'Sort by name: Z to A', 'mas-wp-job-manager-company' ),
+                'rand'       => esc_html__( 'Sort by random', 'mas-wp-job-manager-company' ),
+            )
+        );
+
+        if ( ! $show_default_orderby ) {
+            unset( $catalog_orderby_options['menu_order'] );
+        }
+
+        if ( is_search() ) {
+            $catalog_orderby_options = array_merge(
+                array( 'relevance' => esc_html__( 'Sort by relevance', 'mas-wp-job-manager-company' ) ),
+                $catalog_orderby_options
+            );
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $orderby = isset( $_GET['orderby'] ) ? mas_wpjmc_clean( (string) wp_unslash( $_GET['orderby'] ) ) : $default_orderby;
+
+        if ( ! array_key_exists( $orderby, $catalog_orderby_options ) ) {
+            $orderby = current( array_keys( $catalog_orderby_options ) );
+        }
+
+        get_job_manager_template(
+            'company-ordering.php',
+            array(
+                'catalog_orderby_options' => $catalog_orderby_options,
+                'orderby'                 => $orderby,
+            ),
+            'mas-wp-job-manager-company',
+            mas_wpjmc()->plugin_dir . 'templates/'
+        );
+    }
+}

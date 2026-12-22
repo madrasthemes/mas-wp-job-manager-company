@@ -30,5 +30,6 @@ add_action( 'company', 'mas_wpjmc_company_loop_content', 10 );
 add_action( 'company_end', 'mas_wpjmc_company_loop_close', 10 );
 
 add_action( 'company_before_loop', 'mas_wpjmc_setup_loop' );
+add_action( 'company_before_loop', 'mas_wpjmc_catalog_ordering', 20 );
 add_action( 'company_after_loop', 'mas_wpjmc_pagination', 100 );
 add_action( 'company_after_loop', 'mas_wpjmc_reset_loop', 999 );
