@@ -340,6 +340,9 @@ if ( ! function_exists( 'mas_wpjmc_company_loop_close' ) ) {
 
 if ( ! function_exists( 'mas_wpjmc_pagination' ) ) {
     function mas_wpjmc_pagination() {
+        if ( ! mas_wpjmc_get_loop_prop( 'is_paginated', true ) ) {
+            return;
+        }
         global $wp_query;
         $total   = isset( $total ) ? $total : mas_wpjmc_get_loop_prop( 'total_pages' );
         $current = isset( $current ) ? $current : mas_wpjmc_get_loop_prop( 'current_page' );

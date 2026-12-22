@@ -194,9 +194,15 @@ if ( ! class_exists( 'MAS_WPJMC_Shortcode' ) ) :
 
             $show_pagination = wp_validate_boolean( $show_pagination );
 
-            $paged = ( get_query_var('paged') ) ? get_query_var('paged') : 1;
+            if ( get_query_var( 'paged' ) ) {
+                $paged = absint( get_query_var( 'paged' ) );
+            } elseif ( get_query_var( 'page' ) ) {
+                $paged = absint( get_query_var( 'page' ) );
+            } else {
+                $paged = 1;
+            }
 
-            $offset = intval( $per_page * ( $paged - 1 ) ) ;
+            $offset = intval( $per_page * ( $paged - 1 ) );
 
             $companies = mas_wpjmc_get_companies( apply_filters( 'mas_job_manager_company_output_companies_args', array(
                 'post_status'       => $post_status,
@@ -205,30 +211,49 @@ if ( ! class_exists( 'MAS_WPJMC_Shortcode' ) ) :
                 'orderby'           => $orderby,
                 'order'             => $order,
                 'posts_per_page'    => $per_page,
-                'page'              => $paged,
+                'paged'             => $paged,
                 'offset'            => $offset,
             ) ) );
 
             ob_start();
 
-            if ( $companies->have_posts() ) : ?>
+            if ( $companies->have_posts() ) :
 
-                <?php do_action( 'mas_wpjmc_before_shortcode_company_start', $companies, $atts ); ?>
-                
+                mas_wpjmc_setup_loop( array(
+                    'is_shortcode' => true,
+                    'is_paginated' => $show_pagination,
+                    'total'        => $companies->found_posts,
+                    'total_pages'  => $companies->max_num_pages,
+                    'per_page'     => $per_page,
+                    'current_page' => $paged,
+                ) );
+
+                do_action( 'mas_wpjmc_before_shortcode_company_start', $companies, $atts );
+
+                do_action( 'company_before_loop' );
+                ?>
+
                 <ul class="wpjmc-companies">
 
-                <?php while ( $companies->have_posts() ) : $companies->the_post(); ?>
-                    <?php get_job_manager_template_part( 'content', 'company', 'mas-wp-job-manager-company', mas_wpjmc()->plugin_dir . 'templates/' ); ?>
-                <?php endwhile; ?>
+                <?php
+                do_action( 'company_loop_start' );
+
+                while ( $companies->have_posts() ) :
+                    $companies->the_post();
+                    do_action( 'company_loop' );
+                    get_job_manager_template_part( 'content', 'company', 'mas-wp-job-manager-company', mas_wpjmc()->plugin_dir . 'templates/' );
+                endwhile;
+
+                do_action( 'company_loop_end' );
+                ?>
 
                 </ul>
 
-                <?php if ( $show_pagination ) : ?>
-                    <?php get_job_manager_template( 'pagination.php', array( 'max_num_pages' => $companies->max_num_pages ) ); ?>
-                <?php endif; ?>
+                <?php
+                do_action( 'company_after_loop' );
 
-            <?php else :
-                do_action( 'job_manager_output_jobs_no_results' );
+            else :
+                do_action( 'company_output_no_results' );
             endif;
 
             wp_reset_postdata();
