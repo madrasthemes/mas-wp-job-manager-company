@@ -24,8 +24,8 @@ class MAS_WPJMC_Template_Loader {
     public static function init() {
         self::$companies_page_id  = mas_wpjmc_get_page_id( 'companies' );
 
-        // Supported themes.
-        add_filter( 'template_include', array( __CLASS__, 'template_loader' ) );
+        // Supported themes (priority 5 so themes/builders at default 10+ can override).
+        add_filter( 'template_include', array( __CLASS__, 'template_loader' ), 5 );
     }
 
     /**
@@ -51,8 +51,23 @@ class MAS_WPJMC_Template_Loader {
 
         $default_file = self::get_template_loader_default_file();
 
-
         if ( $default_file ) {
+            /**
+             * Filter whether MAS WPJMC should override the template.
+             *
+             * @since 1.1.3
+             * @param bool   $enable       Whether to enable the template loader.
+             * @param string $default_file Default template filename.
+             * @param string $template     Current template path.
+             */
+            if ( ! apply_filters( 'mas_wpjmc_enable_template_loader', true, $default_file, $template ) ) {
+                return $template;
+            }
+
+            if ( self::has_block_template( $default_file, $template ) ) {
+                return $template;
+            }
+
             /**
              * Filter hook to choose which files to find before mas-wp-job-manager-company does it's own logic.
              *
@@ -60,15 +75,67 @@ class MAS_WPJMC_Template_Loader {
              * @var array
              */
             $search_files = self::get_template_loader_files( $default_file );
-            $template     = locate_template( $search_files );
+            $located      = locate_template( $search_files );
 
-            if ( ! $template ) {
+            if ( $located ) {
+                $template = $located;
+            } else {
                 $template = mas_wpjmc()->plugin_dir . 'templates/' . $default_file;
             }
-
         }
 
         return $template;
+    }
+
+    /**
+     * Check if a block theme has resolved a company-specific block template.
+     *
+     * @param string $default_file Default template filename.
+     * @param string $template     Current template path.
+     * @return bool
+     */
+    private static function has_block_template( $default_file, $template ) {
+        if ( ! function_exists( 'wp_is_block_theme' ) || ! wp_is_block_theme() ) {
+            return false;
+        }
+
+        global $_wp_current_template_id;
+
+        if ( empty( $_wp_current_template_id ) || 'template-canvas.php' !== basename( $template ) ) {
+            return false;
+        }
+
+        $template_parts = explode( '//', $_wp_current_template_id );
+        $template_slug  = end( $template_parts );
+
+        if ( is_page_template() && get_page_template_slug() === $template_slug ) {
+            return true;
+        }
+
+        $default_slug = basename( $default_file, '.php' );
+
+        if ( $template_slug === $default_slug ) {
+            return true;
+        }
+
+        if ( is_singular( 'company' ) && 0 === strpos( $template_slug, 'single-company-' ) ) {
+            return true;
+        }
+
+        if ( mas_wpjmc_is_company_taxonomy() ) {
+            $object = get_queried_object();
+            if ( $object instanceof WP_Term ) {
+                $tax_slugs = array(
+                    'taxonomy-' . $object->taxonomy . '-' . $object->slug,
+                    'taxonomy-' . $object->taxonomy,
+                );
+                if ( in_array( $template_slug, $tax_slugs, true ) ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -114,14 +181,14 @@ class MAS_WPJMC_Template_Loader {
         if ( mas_wpjmc_is_company_taxonomy() ) {
             $object      = get_queried_object();
             $templates[] = 'taxonomy-' . $object->taxonomy . '-' . $object->slug . '.php';
-            $templates[] = '/mas-wp-job-manager-company/' . 'taxonomy-' . $object->taxonomy . '-' . $object->slug . '.php';
+            $templates[] = 'mas-wp-job-manager-company/' . 'taxonomy-' . $object->taxonomy . '-' . $object->slug . '.php';
 
             $templates[] = 'taxonomy-' . $object->taxonomy . '.php';
-            $templates[] = '/mas-wp-job-manager-company/' . 'taxonomy-' . $object->taxonomy . '.php';
+            $templates[] = 'mas-wp-job-manager-company/' . 'taxonomy-' . $object->taxonomy . '.php';
         }
 
         $templates[] = $default_file;
-        $templates[] = '/mas-wp-job-manager-company/' . $default_file;
+        $templates[] = 'mas-wp-job-manager-company/' . $default_file;
 
         return array_unique( $templates );
     }
